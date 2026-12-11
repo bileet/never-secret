@@ -66,6 +66,17 @@ BEARER_TOKEN = re.compile(r"\bBearer\s+(?P<v>[A-Za-z0-9._~+/-]{20,}=*)")
 URL_CREDENTIALS = re.compile(
     r"\b[a-z][a-z0-9+.-]*://[^/\s:@\"']+:(?P<v>[^@\s/\"']+)@", re.IGNORECASE
 )
+# The same URL with its slashes escaped, as PHP's json_encode writes them (http:\/\/), at any
+# depth of JSON in JSON, or with the whole URL percent-encoded
+URL_CREDENTIALS_ESCAPED = re.compile(
+    r"[a-z][a-z0-9+.-]{0,20}(?::|%3a)(?:\\+/|\\+u002f|%2f){2}[^/\s:@\"'\\%]+(?::|%3a)"
+    r"(?P<v>[^@\s/\"'\\]+?)(?:@|%40|\\+u0040)",
+    re.IGNORECASE,
+)
+# Laravel APP_KEY: 32 random bytes
+LARAVEL_APP_KEY = re.compile(r"(?P<v>base64:[A-Za-z0-9+/]{43}=)")
+# Webhook signing secrets: Stripe, Svix and others
+WEBHOOK_SECRET = re.compile(r"\b(?P<v>whsec_[A-Za-z0-9+/=_-]{16,})")
 
 PATTERNS = [
     PRIVATE_KEY_BLOCK,
@@ -94,6 +105,9 @@ PATTERNS = [
     JWT,
     BEARER_TOKEN,
     URL_CREDENTIALS,
+    URL_CREDENTIALS_ESCAPED,
+    LARAVEL_APP_KEY,
+    WEBHOOK_SECRET,
 ]
 
 

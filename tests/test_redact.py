@@ -43,6 +43,23 @@ def test():
         got = apply_patterns(src)
         assert got == want, f"{src!r} -> {got!r}, want {want!r}"
 
+    # URL credentials whose slashes are escaped or percent-encoded
+    pw = "a1" * 9
+
+    for slash, colon, at in (
+        ("\\/", ":", "@"),  # json_encode in PHP
+        ("\\\\/", ":", "@"),  # JSON in JSON
+        ("\\\\\\\\/", ":", "@"),
+        ("\\u002F", ":", "@"),
+        ("%2F", "%3A", "%40"),
+    ):
+        pre = f"http{colon}{slash * 2}bob{colon}"
+        got = apply_patterns(f'"{pre}{pw}{at}proxy.example.com"')
+        assert got == f'"{pre}{mask(pw)}{at}proxy.example.com"', got
+
+    for tok in ("base64:" + "a" * 43 + "=", "whsec_" + "a" * 32):
+        assert apply_patterns(f"x {tok} y") == f"x {mask(tok)} y", tok
+
     # positive hits only: ordinary code that merely names secrets is never touched
     for line in (
         'token = request.headers.get("Authorization")',
@@ -61,6 +78,10 @@ def test():
         "id: 123e4567-e89b-12d3-a456-426614174000",
         '"https://url:8000";@something else',
         "see https://user@github.com/org/repo",
+        '{"url": "https:\\/\\/example.com\\/a:b@c"}',
+        '{"url": "http:\\/\\/localhost:5173\\/@vite\\/client"}',
+        "next=https%3A%2F%2Fexample.com%3A443%2Fa",
+        "data:image/png;base64:abc",
         "Bearer token expired, please re-login",
         "APACHEKAFKA and APPLICATION_ID",
     ):
